@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculatrice de Courses — Québec</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0d1117; --card: #161b22; --card2: #1c2330;
+    --accent2: #3fb950; --red: #f85149;
+    --text: #e6edf3; --muted: #7d8590; --border: #30363d; --blue: #58a6ff;
+    --store-color: #e8a020;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); min-height: 100vh; color: var(--text); }
+  .container { max-width: 540px; margin: 0 auto; padding: 1.5rem 1.25rem 5rem; }
+
+  #storeScreen { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2rem 1.25rem; background-image: radial-gradient(ellipse at top, rgba(232,160,32,0.08) 0%, transparent 60%); }
+  .store-header { text-align: center; margin-bottom: 2.5rem; animation: fadeDown 0.5s ease; }
+  .store-header .flag { font-size: 2rem; display: block; margin-bottom: 0.5rem; }
+  .store-header h1 { font-family: 'Playfair Display', serif; font-size: 1.9rem; }
+  .store-header h1 span { color: var(--store-color); }
+  .store-header p { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
+  .store-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; width: 100%; max-width: 400px; animation: fadeUp 0.5s ease 0.1s both; }
+  .store-card { background: var(--card); border: 2px solid var(--border); border-radius: 14px; padding: 1.1rem 0.75rem; cursor: pointer; transition: all 0.2s; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; text-align: center; }
+  .store-card:hover { border-color: var(--store-color); transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+  .store-emoji { font-size: 2rem; }
+  .store-name { font-size: 0.8rem; font-weight: 600; }
+  .store-tagline { font-size: 0.68rem; color: var(--muted); }
+
+  #appScreen { display: none; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; animation: fadeDown 0.4s ease; }
+  .topbar-store { display: flex; align-items: center; gap: 0.6rem; background: var(--card); border: 1px solid var(--border); border-radius: 30px; padding: 0.4rem 0.9rem 0.4rem 0.6rem; cursor: pointer; transition: border-color 0.2s; }
+  .topbar-store:hover { border-color: var(--store-color); }
+  .topbar-store-name { font-size: 0.8rem; font-weight: 600; }
+  .topbar-change { font-size: 0.68rem; color: var(--muted); }
+  .topbar-right { text-align: right; }
+  .topbar-flag { font-size: 0.75rem; color: var(--muted); }
+  .topbar-taxes { font-size: 0.68rem; color: var(--muted); }
+
+  .tabs { display: flex; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 4px; margin-bottom: 1.25rem; }
+  .tab { flex: 1; padding: 0.6rem; border: none; background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 500; border-radius: 9px; cursor: pointer; transition: all 0.2s; }
+  .tab.active { background: var(--card2); color: var(--store-color); box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .panel { display: none; animation: fadeUp 0.3s ease; }
+  .panel.active { display: block; }
+
+  .add-form { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; margin-bottom: 1.25rem; }
+  .form-row { display: flex; gap: 0.6rem; margin-bottom: 0.6rem; }
+  .input-group { display: flex; flex-direction: column; flex: 1; gap: 0.25rem; }
+  .input-group.small { flex: 0 0 110px; }
+  label { font-size: 0.68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.09em; }
+  input[type="text"], input[type="number"] { width: 100%; padding: 0.6rem 0.8rem; border: 1.5px solid var(--border); border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; color: var(--text); background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s; outline: none; }
+  input:focus { border-color: var(--store-color); box-shadow: 0 0 0 3px rgba(232,160,32,0.12); }
+  .qty-row { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.7rem; }
+  .qty-control { display: flex; align-items: center; gap: 0.4rem; background: var(--bg); border: 1.5px solid var(--border); border-radius: 9px; padding: 0.15rem 0.35rem; }
+  .qty-btn { background: none; border: none; cursor: pointer; font-size: 1.1rem; color: var(--store-color); width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 5px; font-weight: 700; transition: background 0.15s; }
+  .qty-btn:hover { background: rgba(232,160,32,0.12); }
+  .qty-display { font-weight: 600; font-size: 0.95rem; min-width: 22px; text-align: center; }
+  .taxable-row { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.7rem; font-size: 0.83rem; color: var(--muted); }
+  .toggle { position: relative; width: 36px; height: 20px; cursor: pointer; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-slider { position: absolute; inset: 0; background: var(--border); border-radius: 20px; transition: background 0.2s; }
+  .toggle-slider::before { content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 0.2s; }
+  .toggle input:checked + .toggle-slider { background: var(--accent2); }
+  .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+  .btn-primary { width: 100%; padding: 0.7rem; background: var(--store-color); color: #0d1117; border: none; border-radius: 9px; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+  .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+  /* SCANNER */
+  .scanner-card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; margin-bottom: 1rem; }
+  .scanner-head { display: flex; align-items: center; justify-content: space-between; padding: 0.9rem 1.1rem; border-bottom: 1px solid var(--border); }
+  .scanner-head-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); }
+  .status-pill { font-size: 0.72rem; font-weight: 600; padding: 0.2rem 0.65rem; border-radius: 20px; }
+  .status-idle     { background: rgba(125,133,144,0.15); color: var(--muted); }
+  .status-scanning { background: rgba(232,160,32,0.15); color: var(--store-color); }
+  .status-found    { background: rgba(63,185,80,0.15);  color: var(--accent2); }
+  .status-error    { background: rgba(248,81,73,0.12);  color: var(--red); }
+
+  #camWrap { position: relative; width: 100%; height: 220px; background: #000; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  #camWrap video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #camWrap canvas.drawingBuffer { display: none; }
+  .cam-placeholder { text-align: center; color: var(--muted); padding: 1.5rem 1rem; }
+  .cam-placeholder .big-icon { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; }
+  .cam-placeholder p { font-size: 0.8rem; line-height: 1.5; }
+  .scan-overlay { position: absolute; inset: 0; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+  .scan-frame { width: 220px; height: 120px; position: relative; }
+  .scan-frame::before, .scan-frame::after, .sf-bl::before, .sf-bl::after { content: ''; position: absolute; width: 22px; height: 22px; border-color: var(--store-color); border-style: solid; }
+  .scan-frame::before { top:0; left:0;  border-width: 3px 0 0 3px; }
+  .scan-frame::after  { top:0; right:0; border-width: 3px 3px 0 0; }
+  .sf-bl::before { bottom:0; left:0;  border-width: 0 0 3px 3px; }
+  .sf-bl::after  { bottom:0; right:0; border-width: 0 3px 3px 0; }
+  .scan-line { position: absolute; left: 8px; right: 8px; height: 2px; background: linear-gradient(90deg, transparent, var(--store-color), transparent); animation: scanLine 2s linear infinite; }
+  @keyframes scanLine { 0%{top:8px;opacity:1} 90%{top:105px;opacity:1} 100%{top:8px;opacity:0} }
+
+  .scanner-actions { display: flex; gap: 0.6rem; padding: 0.75rem 1rem; }
+  .btn-start { flex:1; padding: 0.6rem; background: var(--store-color); color: #0d1117; border: none; border-radius: 9px; font-family:'DM Sans',sans-serif; font-weight:700; font-size:0.85rem; cursor:pointer; transition:all 0.2s; }
+  .btn-start:hover { filter: brightness(1.1); }
+  .btn-stop  { flex:1; padding: 0.6rem; background: rgba(248,81,73,0.1); color: var(--red); border: 1px solid rgba(248,81,73,0.3); border-radius:9px; font-family:'DM Sans',sans-serif; font-weight:700; font-size:0.85rem; cursor:pointer; }
+
+  .scan-result { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; display: none; animation: fadeUp 0.3s ease; }
+  .scan-result.visible { display: block; }
+  .scan-code-label { font-family: monospace; font-size: 0.72rem; color: var(--muted); margin-bottom: 0.75rem; }
+
+  .section-label { font-size: 0.68rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.6rem; padding-left: 0.2rem; }
+  .items-list { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1.25rem; }
+  .item-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 0.75rem 0.9rem; display: flex; align-items: center; justify-content: space-between; animation: itemIn 0.3s ease; transition: border-color 0.2s; }
+  .item-card:hover { border-color: rgba(232,160,32,0.3); }
+  .item-info { flex:1; min-width:0; }
+  .item-name { font-weight:500; font-size:0.9rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item-meta { font-size:0.75rem; color:var(--muted); margin-top:0.1rem; }
+  .tax-badge { display:inline-block; font-size:0.62rem; padding:0.1rem 0.35rem; border-radius:4px; margin-left:0.35rem; font-weight:600; background:rgba(88,166,255,0.12); color:var(--blue); }
+  .item-barcode { font-size:0.6rem; color:var(--muted); font-family:monospace; }
+  .item-right { display:flex; align-items:center; gap:0.7rem; margin-left:0.75rem; }
+  .item-total { font-family:'Playfair Display',serif; font-size:0.95rem; font-weight:700; color:var(--store-color); white-space:nowrap; }
+  .btn-delete { background:none; border:none; cursor:pointer; color:var(--muted); font-size:0.85rem; width:26px; height:26px; display:flex; align-items:center; justify-content:center; border-radius:6px; transition:color 0.15s,background 0.15s; flex-shrink:0; }
+  .btn-delete:hover { color:var(--red); background:rgba(248,81,73,0.1); }
+  .empty-state { text-align:center; padding:2rem; color:var(--muted); font-size:0.85rem; background:var(--card); border:1.5px dashed var(--border); border-radius:12px; }
+  .empty-state .emoji { font-size:2rem; display:block; margin-bottom:0.5rem; }
+
+  .total-section { background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden; margin-bottom:1rem; }
+  .store-banner { padding:0.65rem 1.25rem; display:flex; align-items:center; gap:0.5rem; border-bottom:1px solid var(--border); }
+  .store-banner-name { font-size:0.8rem; font-weight:600; }
+  .total-rows { padding:1rem 1.25rem; }
+  .total-row { display:flex; justify-content:space-between; align-items:center; padding:0.35rem 0; font-size:0.85rem; color:var(--muted); border-bottom:1px solid var(--border); }
+  .total-row:last-child { border-bottom:none; }
+  .total-row .val { color:var(--text); font-weight:500; }
+  .total-final { padding:1rem 1.25rem; background:linear-gradient(135deg,#1c2330,#0d1117); border-top:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .final-label { font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.1em; color:var(--muted); margin-bottom:0.2rem; }
+  .final-count { font-size:0.8rem; color:var(--muted); }
+  .final-amount { font-family:'Playfair Display',serif; font-size:2.2rem; color:var(--store-color); font-weight:700; }
+  .btn-clear { width:100%; padding:0.65rem; background:transparent; color:var(--muted); border:1px solid var(--border); border-radius:10px; font-family:'DM Sans',sans-serif; font-size:0.82rem; cursor:pointer; transition:color 0.2s,border-color 0.2s; }
+  .btn-clear:hover { color:var(--red); border-color:rgba(248,81,73,0.4); }
+
+  .toast { position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%) translateY(80px); background:var(--card2); border:1px solid var(--border); color:var(--text); padding:0.65rem 1.2rem; border-radius:30px; font-size:0.82rem; font-weight:500; transition:transform 0.3s ease; z-index:999; white-space:nowrap; box-shadow:0 4px 20px rgba(0,0,0,0.4); }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-15px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(15px)}  to{opacity:1;transform:translateY(0)} }
+  @keyframes itemIn   { from{opacity:0;transform:translateX(-8px)}  to{opacity:1;transform:translateX(0)} }
+</style>
+</head>
+<body>
+
+<!-- SÉLECTION MAGASIN -->
+<div id="storeScreen">
+  <div class="store-header">
+    <span class="flag">🍁</span>
+    <h1>Courses <span>Québec</span></h1>
+    <p>Dans quel magasin faites-vous vos courses aujourd'hui ?</p>
+  </div>
+  <div class="store-grid">
+    <div class="store-card" onclick="selectStore('iga')"><span class="store-emoji">🛒</span><span class="store-name">IGA</span><span class="store-tagline">Épicerie de quartier</span></div>
+    <div class="store-card" onclick="selectStore('metro')"><span class="store-emoji">🏪</span><span class="store-name">Metro</span><span class="store-tagline">Le plaisir de bien manger</span></div>
+    <div class="store-card" onclick="selectStore('maxi')"><span class="store-emoji">💰</span><span class="store-name">Maxi</span><span class="store-tagline">Prix bas tous les jours</span></div>
+    <div class="store-card" onclick="selectStore('provigo')"><span class="store-emoji">🍎</span><span class="store-name">Provigo</span><span class="store-tagline">Aliments frais &amp; locaux</span></div>
+    <div class="store-card" onclick="selectStore('costco')"><span class="store-emoji">📦</span><span class="store-name">Costco</span><span class="store-tagline">Achat en gros</span></div>
+    <div class="store-card" onclick="selectStore('superc')"><span class="store-emoji">🌿</span><span class="store-name">Super C</span><span class="store-tagline">Économisez plus</span></div>
+    <div class="store-card" onclick="selectStore('walmart')"><span class="store-emoji">⭐</span><span class="store-name">Walmart</span><span class="store-tagline">Économisez de l'argent</span></div>
+    <div class="store-card" onclick="selectStore('autre')"><span class="store-emoji">🏬</span><span class="store-name">Autre</span><span class="store-tagline">Autre commerce</span></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="appScreen">
+  <div class="container">
+    <div class="topbar">
+      <div class="topbar-store" onclick="changeStore()">
+        <span id="topStoreEmoji" style="font-size:1.2rem">🛒</span>
+        <div>
+          <div class="topbar-store-name" id="topStoreName">IGA</div>
+          <div class="topbar-change">Changer ↗</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-flag">🍁 Québec</div>
+        <div class="topbar-taxes">TPS 5% · TVQ 9,975%</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('manual')">✏️ Manuel</button>
+      <button class="tab" onclick="switchTab('scanner')">📷 Scanner</button>
+      <button class="tab" onclick="switchTab('list')">🧺 Liste (<span id="tabCount">0</span>)</button>
+    </div>
+
+    <!-- MANUEL -->
+    <div class="panel active" id="tab-manual">
+      <div class="add-form">
+        <div class="form-row">
+          <div class="input-group">
+            <label>Article</label>
+            <input type="text" id="itemName" placeholder="Ex: Lait, Pain, Fromage…" />
+          </div>
+          <div class="input-group small">
+            <label>Prix ($CAD)</label>
+            <input type="number" id="itemPrice" placeholder="0.00" min="0" step="0.01" />
+          </div>
+        </div>
+        <div class="qty-row">
+          <label style="margin:0">Quantité :</label>
+          <div class="qty-control">
+            <button class="qty-btn" onclick="changeQty(-1)">−</button>
+            <span class="qty-display" id="qtyDisplay">1</span>
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+        </div>
+        <div class="taxable-row">
+          <label class="toggle"><input type="checkbox" id="taxable" checked><span class="toggle-slider"></span></label>
+          <span>Appliquer TPS + TVQ (produit taxable)</span>
+        </div>
+        <button class="btn-primary" onclick="addItem()">＋ Ajouter l'article</button>
+      </div>
+    </div>
+
+    <!-- SCANNER -->
+    <div class="panel" id="tab-scanner">
+      <div class="scanner-card">
+        <div class="scanner-head">
+          <span class="scanner-head-title">📷 Scanner un code-barres</span>
+          <span class="status-pill status-idle" id="scanStatus">En attente</span>
+        </div>
+        <div id="camWrap">
+          <div class="cam-placeholder" id="camPlaceholder">
+            <span class="big-icon">📦</span>
+            <p>Appuyez sur <strong>Démarrer</strong><br>pour activer la caméra.</p>
+          </div>
+          <div class="scan-overlay" id="scanOverlay" style="display:none">
+            <div class="scan-frame"><span class="sf-bl"></span><div class="scan-line"></div></div>
+          </div>
+        </div>
+        <div class="scanner-actions">
+          <button class="btn-start" id="btnStart" onclick="startScan()">▶ Démarrer</button>
+          <button class="btn-stop"  id="btnStop"  onclick="stopScan()" style="display:none">⏹ Arrêter</button>
+        </div>
+      </div>
+
+      <div class="scan-result" id="scanResult">
+        <div class="scan-code-label" id="scanCodeLabel"></div>
+        <div class="form-row">
+          <div class="input-group">
+            <label>Nom du produit</label>
+            <input type="text" id="scanName" placeholder="Rempli auto ou manuellement" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="input-group small">
+            <label>Prix ($CAD)</label>
+            <input type="number" id="scanPrice" placeholder="0.00" min="0" step="0.01" />
+          </div>
+          <div class="input-group small">
+            <label>Quantité</label>
+            <input type="number" id="scanQty" value="1" min="1" />
+          </div>
+        </div>
+        <div class="taxable-row">
+          <label class="toggle"><input type="checkbox" id="scanTaxable" checked><span class="toggle-slider"></span></label>
+          <span>Appliquer TPS + TVQ</span>
+        </div>
+        <button class="btn-primary" onclick="addScanned()">＋ Ajouter à la liste</button>
+      </div>
+    </div>
+
+    <!-- LISTE -->
+    <div class="panel" id="tab-list">
+      <div class="section-label">Articles</div>
+      <div class="items-list" id="itemsList">
+        <div class="empty-state"><span class="emoji">🧺</span>Aucun article pour l'instant.<br>Ajoutez des produits via Manuel ou Scanner.</div>
+      </div>
+      <div class="total-section">
+        <div class="store-banner">
+          <span id="bannerEmoji" style="font-size:1.1rem">🛒</span>
+          <span class="store-banner-name" id="bannerName">IGA</span>
+        </div>
+        <div class="total-rows">
+          <div class="total-row"><span>Sous-total (avant taxes)</span><span class="val" id="subtotalEl">$0.00</span></div>
+          <div class="total-row"><span>TPS (5%)</span><span class="val" id="tpsEl">$0.00</span></div>
+          <div class="total-row"><span>TVQ (9,975%)</span><span class="val" id="tvqEl">$0.00</span></div>
+        </div>
+        <div class="total-final">
+          <div>
+            <div class="final-label">Total à payer</div>
+            <div class="final-count" id="totalCount">0 article</div>
+          </div>
+          <div class="final-amount" id="totalAmount">$0.00</div>
+        </div>
+      </div>
+      <button class="btn-clear" onclick="clearAll()">🗑 Vider la liste</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Quagga barcode library -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quagga/0.12.1/quagga.min.js"></script>
+<script>
+const TPS=0.05, TVQ=0.09975;
+const STORES={
+  iga:    {name:'IGA',     emoji:'🛒',color:'#e8041b'},
+  metro:  {name:'Metro',   emoji:'🏪',color:'#005eb8'},
+  maxi:   {name:'Maxi',    emoji:'💰',color:'#e6b800'},
+  provigo:{name:'Provigo', emoji:'🍎',color:'#c8102e'},
+  costco: {name:'Costco',  emoji:'📦',color:'#005daa'},
+  superc: {name:'Super C', emoji:'🌿',color:'#00843d'},
+  walmart:{name:'Walmart', emoji:'⭐',color:'#0071ce'},
+  autre:  {name:'Autre',   emoji:'🏬',color:'#e8a020'},
+};
+let items=[], manQty=1, activeTab='manual', scanning=false, lastCode=null;
+
+function selectStore(k){
+  const s=STORES[k];
+  document.documentElement.style.setProperty('--store-color',s.color);
+  document.getElementById('topStoreEmoji').textContent=s.emoji;
+  document.getElementById('topStoreName').textContent=s.name;
+  document.getElementById('bannerEmoji').textContent=s.emoji;
+  document.getElementById('bannerName').textContent=s.name;
+  document.getElementById('storeScreen').style.display='none';
+  document.getElementById('appScreen').style.display='block';
+  showToast('📍 '+s.emoji+' '+s.name+' sélectionné');
+}
+function changeStore(){
+  if(scanning) stopScan();
+  document.getElementById('storeScreen').style.display='flex';
+  document.getElementById('appScreen').style.display='none';
+}
+function switchTab(t){
+  activeTab=t;
+  ['manual','scanner','list'].forEach((n,i)=>{
+    document.querySelectorAll('.tab')[i].classList.toggle('active',n===t);
+    document.getElementById('tab-'+n).classList.toggle('active',n===t);
+  });
+  if(t!=='scanner'&&scanning) stopScan();
+}
+function changeQty(d){ manQty=Math.max(1,manQty+d); document.getElementById('qtyDisplay').textContent=manQty; }
+
+function addItem(){
+  const name=document.getElementById('itemName').value.trim();
+  const price=parseFloat(document.getElementById('itemPrice').value);
+  const taxable=document.getElementById('taxable').checked;
+  if(!name){showToast('⚠️ Entrez un nom');return;}
+  if(isNaN(price)||price<0){showToast('⚠️ Prix invalide');return;}
+  push({name,price,qty:manQty,taxable,barcode:null});
+  document.getElementById('itemName').value='';
+  document.getElementById('itemPrice').value='';
+  manQty=1; document.getElementById('qtyDisplay').textContent=1;
+  document.getElementById('itemName').focus();
+  showToast('✅ Article ajouté !'); switchTab('list');
+}
+
+/* ---- SCANNER ---- */
+function startScan(){
+  document.getElementById('camPlaceholder').style.display='none';
+  document.getElementById('scanOverlay').style.display='flex';
+  document.getElementById('btnStart').style.display='none';
+  document.getElementById('btnStop').style.display='block';
+  setStatus('scanning','⏳ Scanning…');
+  Quagga.init({
+    inputStream:{
+      name:'Live', type:'LiveStream',
+      target:document.getElementById('camWrap'),
+      constraints:{width:{ideal:640},height:{ideal:220},facingMode:'environment'}
+    },
+    decoder:{readers:['ean_reader','ean_8_reader','upc_reader','upc_e_reader','code_128_reader','code_39_reader']},
+    locate:true
+  }, err=>{
+    if(err){setStatus('error','❌ Caméra inaccessible'); resetScanUI(); return;}
+    Quagga.start(); scanning=true;
+  });
+  Quagga.onDetected(onDetected);
+}
+
+function stopScan(){
+  if(!scanning) return;
+  Quagga.offDetected(onDetected); Quagga.stop(); scanning=false;
+  resetScanUI(); setStatus('idle','En attente');
+}
+
+function resetScanUI(){
+  document.getElementById('camPlaceholder').style.display='';
+  document.getElementById('scanOverlay').style.display='none';
+  document.getElementById('btnStart').style.display='block';
+  document.getElementById('btnStop').style.display='none';
+}
+
+function setStatus(type,txt){
+  const el=document.getElementById('scanStatus');
+  el.className='status-pill status-'+type; el.textContent=txt;
+}
+
+function onDetected(res){
+  const code=res.codeResult.code; if(!code) return;
+  lastCode=code;
+  document.getElementById('scanCodeLabel').textContent='📦 Code détecté : '+code;
+  document.getElementById('scanResult').classList.add('visible');
+  setStatus('found','✅ Trouvé !');
+  stopScan();
+  showToast('📦 Code-barres scanné !');
+  // Lookup Open Food Facts
+  fetch('https://world.openfoodfacts.org/api/v0/product/'+code+'.json')
+    .then(r=>r.json())
+    .then(d=>{
+      if(d.status===1){
+        const n=d.product.product_name_fr||d.product.product_name||'';
+        if(n) document.getElementById('scanName').value=n;
+      }
+    }).catch(()=>{});
+  document.getElementById('scanPrice').focus();
+}
+
+function addScanned(){
+  const name=document.getElementById('scanName').value.trim();
+  const price=parseFloat(document.getElementById('scanPrice').value);
+  const qty=parseInt(document.getElementById('scanQty').value)||1;
+  const taxable=document.getElementById('scanTaxable').checked;
+  if(!name){showToast('⚠️ Entrez un nom');return;}
+  if(isNaN(price)||price<0){showToast('⚠️ Prix invalide');return;}
+  push({name,price,qty,taxable,barcode:lastCode});
+  document.getElementById('scanName').value='';
+  document.getElementById('scanPrice').value='';
+  document.getElementById('scanQty').value=1;
+  document.getElementById('scanResult').classList.remove('visible');
+  lastCode=null; setStatus('idle','En attente');
+  showToast('✅ Produit ajouté !'); switchTab('list');
+}
+
+/* ---- LIST & TOTALS ---- */
+function push(item){ items.push({id:Date.now()+Math.random(),...item}); render(); }
+function removeItem(id){ items=items.filter(i=>i.id!==id); render(); }
+function clearAll(){ if(!items.length) return; if(confirm('Vider toute la liste ?')){items=[];render();} }
+function fmt(n){ return '$'+n.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+
+function render(){
+  const list=document.getElementById('itemsList');
+  document.getElementById('tabCount').textContent=items.length;
+  if(!items.length){
+    list.innerHTML='<div class="empty-state"><span class="emoji">🧺</span>Aucun article.<br>Ajoutez des produits via Manuel ou Scanner.</div>';
+    ['subtotalEl','tpsEl','tvqEl'].forEach(id=>document.getElementById(id).textContent='$0.00');
+    document.getElementById('totalAmount').textContent='$0.00';
+    document.getElementById('totalCount').textContent='0 article';
+    return;
+  }
+  let subTax=0,subNoTax=0,totalQty=0;
+  list.innerHTML=items.map(it=>{
+    const line=it.price*it.qty; totalQty+=it.qty;
+    if(it.taxable) subTax+=line; else subNoTax+=line;
+    return `<div class="item-card">
+      <div class="item-info">
+        <div class="item-name">${it.name}</div>
+        <div class="item-meta">${fmt(it.price)} × ${it.qty}${it.taxable?'<span class="tax-badge">TPS+TVQ</span>':''}</div>
+        ${it.barcode?`<div class="item-barcode">📦 ${it.barcode}</div>`:''}
+      </div>
+      <div class="item-right">
+        <div class="item-total">${fmt(line)}</div>
+        <button class="btn-delete" onclick="removeItem(${it.id})">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+  const sub=subTax+subNoTax, tps=subTax*TPS, tvq=subTax*TVQ;
+  document.getElementById('subtotalEl').textContent=fmt(sub);
+  document.getElementById('tpsEl').textContent=fmt(tps);
+  document.getElementById('tvqEl').textContent=fmt(tvq);
+  document.getElementById('totalAmount').textContent=fmt(sub+tps+tvq);
+  document.getElementById('totalCount').textContent=totalQty+(totalQty>1?' articles':' article');
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&activeTab==='manual') addItem(); });
+</script>
+</body>
+</html>
